@@ -1,0 +1,61 @@
+{% extends 'agent_panel/base.html' %}
+{% load static %}
+
+{% block title %}My Tickets{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+  <!-- Title (Left Aligned) -->
+  <div class="mb-4">
+    <h2 class="fw-bold text-black">My Tickets</h2>
+  </div>
+
+  <!-- Ticket Cards -->
+  <div class="row g-4">
+    {% for ticket in tickets %}
+    <div class="col-md-4">
+      <div class="card shadow-sm h-100 border-0 rounded-4">
+        <div class="card-body d-flex flex-column p-4">
+          
+          <!-- Ticket Title Centered -->
+          <h5 class="card-title fw-bold text-center text-black">{{ ticket.title }}</h5>
+
+          <!-- Ticket Info Left-Aligned -->
+          <p class="text-muted mb-2 small">
+            <i class="bi bi-person"></i> {{ ticket.created_by.username }}
+          </p>
+          <p class="text-muted mb-3 small">
+            <i class="bi bi-calendar"></i> {{ ticket.created_at|date:"M j, Y H:i" }}
+          </p>
+
+          <!-- Status Badge Left-Aligned -->
+          <div class="mb-3">
+            <span class="badge 
+              {% if ticket.status == 'open' %} bg-success
+              {% elif ticket.status == 'inprogress' %} bg-warning text-dark
+              {% else %} bg-danger {% endif %}
+              ">
+              {{ ticket.get_status_display }}
+            </span>
+          </div>
+
+          <!-- View Button Centered -->
+          <div class="mt-auto text-center">
+            <a href="{% url 'agent_ticket_detail' ticket.id %}" class="btn btn-primary btn-sm rounded-pill px-4">
+              <i class="bi bi-eye-fill"></i> View
+            </a>
+          </div>
+
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <div class="col-12 text-center text-muted">
+      No tickets to display.
+    </div>
+    {% endfor %}
+  </div>
+
+</div>
+{% endblock %}

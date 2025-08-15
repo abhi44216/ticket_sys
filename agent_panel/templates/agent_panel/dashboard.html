@@ -1,0 +1,249 @@
+{% extends 'agent_panel/base.html' %}
+{% block title %}Agent Dashboard{% endblock %}
+
+{% block content %}
+  <h2 class="mb-4">Tickets</h2>
+
+  {# ——— STATUS FILTER CARDS ——— #}
+  <div class="row g-4 mb-4">
+    <div class="col-md-4">
+      <div class="card shadow-sm card-hover cursor-pointer"
+           data-bs-toggle="modal" data-bs-target="#statusOpenModal">
+        <div class="card-body text-center">
+          <h5 class="card-title fw-bold text-secondary">Open</h5>
+          <h2 class="fw-bold text-success">{{ open_list|length }}</h2>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card shadow-sm card-hover cursor-pointer"
+           data-bs-toggle="modal" data-bs-target="#statusInProgModal">
+        <div class="card-body text-center">
+          <h5 class="card-title fw-bold text-secondary">In Progress</h5>
+          <h2 class="fw-bold text-warning">{{ inprogress_list|length }}</h2>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card shadow-sm card-hover cursor-pointer"
+           data-bs-toggle="modal" data-bs-target="#statusClosedModal">
+        <div class="card-body text-center">
+          <h5 class="card-title fw-bold text-secondary">Closed</h5>
+          <h2 class="fw-bold text-danger">{{ closed_list|length }}</h2>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ——— STATUS DROPDOWN FILTER ——— #}
+  <form method="get" class="mb-3" style="max-width: 300px;">
+    <select name="status" class="form-select" onchange="this.form.submit()">
+      <option value="all" {% if current_status == 'all' %}selected{% endif %}>
+        All Tickets
+      </option>
+      <option value="open" {% if current_status == 'open' %}selected{% endif %}>
+        Open
+      </option>
+      <option value="inprogress" {% if current_status == 'inprogress' %}selected{% endif %}>
+        In Progress
+      </option>
+      <option value="closed" {% if current_status == 'closed' %}selected{% endif %}>
+        Closed
+      </option>
+    </select>
+  </form>
+
+  {# ——— MAIN TABLE ——— #}
+  <div class="card shadow-sm mb-4">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Title</th>
+            <th>Created By</th>
+            <th>Assigned At</th>
+            <th>Status</th>
+            <th>View</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ticket, form in ticket_forms %}
+            <tr>
+              <td>{{ ticket.title }}</td>
+              <td>{{ ticket.created_by.username }}</td>
+              <td>{{ ticket.assigned_at|date:"M j, Y H:i" }}</td>
+              <td>
+                <span class="badge
+                  {% if ticket.status == 'open' %}bg-success
+                  {% elif ticket.status == 'inprogress' %}bg-warning text-dark
+                  {% else %}bg-danger{% endif %}">
+                  {{ ticket.get_status_display }}
+                </span>
+              </td>
+              <td>
+                <button class="btn btn-sm btn-primary"
+                        data-bs-toggle="modal"
+                        data-bs-target="#ticketModal{{ ticket.id }}">
+                  View
+                </button>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="5" class="text-center text-muted">
+                No tickets match your filter.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {# ——— OPEN STATUS MODAL ——— #}
+  <div class="modal fade" id="statusOpenModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Open Tickets</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          {% if open_list %}
+            <ul class="list-group">
+              {% for t, f in open_list %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                  <div>
+                    <strong>{{ t.title }}</strong><br>
+                    <small>By {{ t.created_by.username }} on {{ t.created_at|date:"M j, Y" }}</small>
+                  </div>
+                  <button class="btn btn-sm btn-primary"
+                          data-bs-toggle="modal"
+                          data-bs-target="#ticketModal{{ t.id }}">
+                    View
+                  </button>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="text-center text-muted mb-0">No open tickets.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ——— IN PROGRESS STATUS MODAL ——— #}
+  <div class="modal fade" id="statusInProgModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">In Progress Tickets</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          {% if inprogress_list %}
+            <ul class="list-group">
+              {% for t, f in inprogress_list %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                  <div>
+                    <strong>{{ t.title }}</strong><br>
+                    <small>By {{ t.created_by.username }} on {{ t.created_at|date:"M j, Y" }}</small>
+                  </div>
+                  <button class="btn btn-sm btn-primary"
+                          data-bs-toggle="modal"
+                          data-bs-target="#ticketModal{{ t.id }}">
+                    View
+                  </button>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="text-center text-muted mb-0">No in-progress tickets.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ——— CLOSED STATUS MODAL ——— #}
+  <div class="modal fade" id="statusClosedModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Closed Tickets</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          {% if closed_list %}
+            <ul class="list-group">
+              {% for t, f in closed_list %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                  <div>
+                    <strong>{{ t.title }}</strong><br>
+                    <small>By {{ t.created_by.username }} on {{ t.created_at|date:"M j, Y" }}</small>
+                  </div>
+                  <button class="btn btn-sm btn-primary"
+                          data-bs-toggle="modal"
+                          data-bs-target="#ticketModal{{ t.id }}">
+                    View
+                  </button>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="text-center text-muted mb-0">No closed tickets.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ——— PER-TICKET DETAIL MODALS ——— #}
+  {% for ticket, form in ticket_forms %}
+    <div class="modal fade" id="ticketModal{{ ticket.id }}" tabindex="-1">
+      <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header justify-content-center">
+            <h5 class="modal-title">{{ ticket.title }}</h5>
+            <button type="button" class="btn-close position-absolute end-0 me-3"
+                    data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <dl class="row mb-3">
+              <dt class="col-sm-3">Details</dt>
+              <dd class="col-sm-9"><pre class="mb-0">{{ ticket.details }}</pre></dd>
+              <dt class="col-sm-3">Created By</dt>
+              <dd class="col-sm-9">{{ ticket.created_by.username }}</dd>
+              <dt class="col-sm-3">Created At</dt>
+              <dd class="col-sm-9">{{ ticket.created_at|date:"M j, Y H:i" }}</dd>
+              <dt class="col-sm-3">Status</dt>
+              <dd class="col-sm-9">
+                <span class="badge
+                  {% if ticket.status == 'open' %}bg-success
+                  {% elif ticket.status == 'inprogress' %}bg-warning text-dark
+                  {% else %}bg-danger{% endif %}">
+                  {{ ticket.get_status_display }}
+                </span>
+              </dd>
+            </dl>
+            <hr>
+            <form method="post" class="row gx-3 gy-2 align-items-center">
+              {% csrf_token %}
+              <input type="hidden" name="ticket_id" value="{{ ticket.id }}">
+              <label for="{{ form.status.id_for_label }}"
+                     class="col-form-label col-sm-3 fw-bold">
+                Change Status
+              </label>
+              <div class="col-sm-4">{{ form.status }}</div>
+              <div class="col-sm-3">
+                <button type="submit" class="btn btn-primary">Update</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+
+{% endblock %}

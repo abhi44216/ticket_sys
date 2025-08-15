@@ -1,0 +1,26 @@
+{% extends 'customer_panel/base.html' %}
+{% block title %}New Ticket{% endblock %}
+
+{% block content %}
+  <h3 class="mb-4 fw-bold">New Ticket</h3>
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+          {{ form.title.label_tag }}
+          {{ form.title }}
+        </div>
+        <div class="mb-3">
+          {{ form.details.label_tag }}
+          {{ form.details }}
+        </div>
+        <div class="d-grid">
+          <button type="submit" class="btn btn-lg btn-primary">
+            <i class="bi bi-send-fill me-2"></i> Submit
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}

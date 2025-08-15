@@ -1,0 +1,54 @@
+{% extends 'admin_panel/base_admin.html' %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+  <h2 class="mb-4">All Tickets</h2>
+
+  <!-- Filter Dropdown -->
+  <form method="get" class="mb-4" style="max-width: 250px;">
+    <select name="status" class="form-select" onchange="this.form.submit()">
+      <option value="all" {% if current_status == 'all' %}selected{% endif %}>Tickets</option>
+      <option value="open" {% if current_status == 'open' %}selected{% endif %}>Open</option>
+      <option value="inprogress" {% if current_status == 'inprogress' %}selected{% endif %}>In Progress</option>
+      <option value="closed" {% if current_status == 'closed' %}selected{% endif %}>Closed</option>
+    </select>
+  </form>
+
+  <div class="card shadow-sm mb-4">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Title</th>
+            <th>Created By</th>
+            <th>Status</th>
+            <th>Agent</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ticket in tickets %}
+            <tr>
+              <td>{{ ticket.title }}</td>
+              <td>{{ ticket.created_by.username }}</td>
+              <td>
+                {% if ticket.status == 'open' %}
+                  <span class="badge bg-success">Open</span>
+                {% elif ticket.status == 'inprogress' %}
+                  <span class="badge bg-warning text-dark">In Progress</span>
+                {% else %}
+                  <span class="badge bg-danger">Closed</span>
+                {% endif %}
+              </td>
+              <td>{{ ticket.assigned_to.username|default:"—" }}</td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="4" class="text-center">No tickets found.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

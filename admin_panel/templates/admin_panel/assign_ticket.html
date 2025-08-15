@@ -1,0 +1,275 @@
+{% extends 'admin_panel/base_admin.html' %}
+{% block title %}Assign Tickets{% endblock %}
+{% block content %}
+  <h3 class="mb-4">Manage Ticket Assignments</h3>
+
+  {# ————— Open Tickets ————— #}
+  <h4 class="mt-5">Open Tickets</h4>
+  {% if open_tickets %}
+    <div class="row">
+      {% for ticket in open_tickets %}
+        <div class="col-md-6 col-lg-4 mb-4">
+          <div class="card shadow-sm card-hover">
+            <div class="card-header bg-light text-center py-2">
+              <h6 class="mb-0 text-dark fw-bold">{{ ticket.title }}</h6>
+            </div>
+            <div class="card-body">
+              <p class="text-muted small mb-2">
+                By: {{ ticket.created_by.username }} &bull;
+                {{ ticket.created_at|date:"M d, Y H:i" }}
+              </p>
+              <p class="mb-2">
+                <strong>Status:</strong>
+                <span class="badge bg-success">Open</span>
+              </p>
+              <p>
+                <strong>Assigned To:</strong>
+                {% if ticket.assigned_to %}
+                  {{ ticket.assigned_to.username }}
+                {% else %}
+                  <span class="text-muted">Unassigned</span>
+                {% endif %}
+              </p>
+              <div class="d-flex justify-content-center">
+                <button class="btn btn-outline-primary btn-sm"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modal{{ ticket.id }}">
+                  Manage
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {# Modal #}
+        <div class="modal fade" id="modal{{ ticket.id }}" tabindex="-1"
+             aria-labelledby="modalLabel{{ ticket.id }}" aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+              <form method="post">
+                {% csrf_token %}
+                <div class="modal-header">
+                  <h5 class="modal-title" id="modalLabel{{ ticket.id }}">
+                    Manage Assignment
+                  </h5>
+                  <button type="button" class="btn-close"
+                          data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                  <p><strong>Details:</strong> {{ ticket.details }}</p>
+                  <input type="hidden" name="ticket_id" value="{{ ticket.id }}">
+                  <div class="mb-3">
+                    <label for="agentSelect{{ ticket.id }}" class="form-label">
+                      Assign to Agent
+                    </label>
+                    <select id="agentSelect{{ ticket.id }}" name="agent" class="form-select">
+                      <option value="" {% if not ticket.assigned_to %}selected{% endif %}>
+                        -- Unassigned --
+                      </option>
+                      {% for agent in agents %}
+                        <option value="{{ agent.id }}"
+                          {% if ticket.assigned_to and ticket.assigned_to.id == agent.id %}
+                            selected
+                          {% endif %}>
+                          {{ agent.username }}
+                        </option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                </div>
+                <div class="modal-footer">
+                  <button type="submit" class="btn btn-primary">Save</button>
+                  <button type="button" class="btn btn-secondary"
+                          data-bs-dismiss="modal">Cancel</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-muted">No open tickets.</p>
+  {% endif %}
+
+  {# ————— In Progress Tickets ————— #}
+  <h4 class="mt-5">In Progress Tickets</h4>
+  {% if inprogress_tickets %}
+    <div class="row">
+      {% for ticket in inprogress_tickets %}
+        {# copy exactly the same card + modal markup as above, but status badge: In Progress #}
+        <div class="col-md-6 col-lg-4 mb-4">
+          <div class="card shadow-sm card-hover">
+            <div class="card-header bg-light text-center py-2">
+              <h6 class="mb-0 text-dark fw-bold">{{ ticket.title }}</h6>
+            </div>
+            <div class="card-body">
+              <p class="text-muted small mb-2">
+                By: {{ ticket.created_by.username }} &bull;
+                {{ ticket.created_at|date:"M d, Y H:i" }}
+              </p>
+              <p class="mb-2">
+                <strong>Status:</strong>
+                <span class="badge bg-warning text-dark">In Progress</span>
+              </p>
+              <p>
+                <strong>Assigned To:</strong>
+                {% if ticket.assigned_to %}
+                  {{ ticket.assigned_to.username }}
+                {% else %}
+                  <span class="text-muted">Unassigned</span>
+                {% endif %}
+              </p>
+              <div class="d-flex justify-content-center">
+                <button class="btn btn-outline-primary btn-sm"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modal{{ ticket.id }}">
+                  Manage
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {# Modal is identical to above #}
+        <div class="modal fade" id="modal{{ ticket.id }}" tabindex="-1"
+             aria-labelledby="modalLabel{{ ticket.id }}" aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+              <form method="post">
+                {% csrf_token %}
+                <div class="modal-header">
+                  <h5 class="modal-title" id="modalLabel{{ ticket.id }}">
+                    Manage Assignment
+                  </h5>
+                  <button type="button" class="btn-close"
+                          data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                  <p><strong>Details:</strong> {{ ticket.details }}</p>
+                  <input type="hidden" name="ticket_id" value="{{ ticket.id }}">
+                  <div class="mb-3">
+                    <label for="agentSelect{{ ticket.id }}" class="form-label">
+                      Assign to Agent
+                    </label>
+                    <select id="agentSelect{{ ticket.id }}" name="agent" class="form-select">
+                      <option value="" {% if not ticket.assigned_to %}selected{% endif %}>
+                        -- Unassigned --
+                      </option>
+                      {% for agent in agents %}
+                        <option value="{{ agent.id }}"
+                          {% if ticket.assigned_to and ticket.assigned_to.id == agent.id %}
+                            selected
+                          {% endif %}>
+                          {{ agent.username }}
+                        </option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                </div>
+                <div class="modal-footer">
+                  <button type="submit" class="btn btn-primary">Save</button>
+                  <button type="button" class="btn btn-secondary"
+                          data-bs-dismiss="modal">Cancel</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-muted">No tickets in progress.</p>
+  {% endif %}
+
+  {# ————— Closed Tickets ————— #}
+  <h4 class="mt-5">Closed Tickets</h4>
+  {% if closed_tickets %}
+    <div class="row">
+      {% for ticket in closed_tickets %}
+        {# same card + modal, status badge: Closed #}
+        <div class="col-md-6 col-lg-4 mb-4">
+          <div class="card shadow-sm card-hover">
+            <div class="card-header bg-light text-center py-2">
+              <h6 class="mb-0 text-dark fw-bold">{{ ticket.title }}</h6>
+            </div>
+            <div class="card-body">
+              <p class="text-muted small mb-2">
+                By: {{ ticket.created_by.username }} &bull;
+                {{ ticket.created_at|date:"M d, Y H:i" }}
+              </p>
+              <p class="mb-2">
+                <strong>Status:</strong>
+                <span class="badge bg-danger">Closed</span>
+              </p>
+              <p>
+                <strong>Assigned To:</strong>
+                {% if ticket.assigned_to %}
+                  {{ ticket.assigned_to.username }}
+                {% else %}
+                  <span class="text-muted">Unassigned</span>
+                {% endif %}
+              </p>
+              <div class="d-flex justify-content-center">
+                <button class="btn btn-outline-primary btn-sm"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modal{{ ticket.id }}">
+                  Manage
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {# Modal is the same #}
+        <div class="modal fade" id="modal{{ ticket.id }}" tabindex="-1"
+             aria-labelledby="modalLabel{{ ticket.id }}" aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+              <form method="post">
+                {% csrf_token %}
+                <div class="modal-header">
+                  <h5 class="modal-title" id="modalLabel{{ ticket.id }}">
+                    Manage Assignment
+                  </h5>
+                  <button type="button" class="btn-close"
+                          data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                  <p><strong>Details:</strong> {{ ticket.details }}</p>
+                  <input type="hidden" name="ticket_id" value="{{ ticket.id }}">
+                  <div class="mb-3">
+                    <label for="agentSelect{{ ticket.id }}" class="form-label">
+                      Assign to Agent
+                    </label>
+                    <select id="agentSelect{{ ticket.id }}" name="agent" class="form-select">
+                      <option value="" {% if not ticket.assigned_to %}selected{% endif %}>
+                        -- Unassigned --
+                      </option>
+                      {% for agent in agents %}
+                        <option value="{{ agent.id }}"
+                          {% if ticket.assigned_to and ticket.assigned_to.id == agent.id %}
+                            selected
+                          {% endif %}>
+                          {{ agent.username }}
+                        </option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                </div>
+                <div class="modal-footer">
+                  <button type="submit" class="btn btn-primary">Save</button>
+                  <button type="button" class="btn btn-secondary"
+                          data-bs-dismiss="modal">Cancel</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-muted">No closed tickets.</p>
+  {% endif %}
+
+{% endblock %}

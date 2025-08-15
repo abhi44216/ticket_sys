@@ -1,0 +1,240 @@
+{% extends 'customer_panel/base.html' %}
+{% block title %}My Tickets{% endblock %}
+
+{% block content %}
+  <h3 class="mb-4 fw-bold">My Tickets</h3>
+
+  <!-- STATUS CARDS AS BUTTONS -->
+  <div class="row mb-4">
+    {% for block in status_blocks %}
+      <div class="col-md-4 mb-3">
+        <div
+          class="card card-hover text-center shadow-sm bg-white text-dark cursor-pointer"
+          data-bs-toggle="modal"
+          data-bs-target="#status-modal-{{ block.status }}"
+        >
+          <div class="card-body">
+            <h5 class="card-title fw-bold text-secondary">{{ block.label }}</h5>
+            <p class="mb-0 fs-3 fw-bold text-{{ block.color }}">{{ block.qs.count }}</p>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- FILTER DROPDOWN -->
+  <div class="mb-4">
+    <select id="statusFilter" class="form-select w-auto">
+      <option value="all">All Tickets</option>
+      <option value="open">Open</option>
+      <option value="inprogress">In Progress</option>
+      <option value="closed">Closed</option>
+    </select>
+  </div>
+
+  <!-- STATUS LIST MODALS -->
+  {% for block in status_blocks %}
+    <div class="modal fade" id="status-modal-{{ block.status }}" tabindex="-1"
+         aria-labelledby="status-label-{{ block.status }}" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+          <div class="modal-header border-0">
+            <h5 class="modal-title" id="status-label-{{ block.status }}">
+              {{ block.label }} Tickets
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            {% if block.qs %}
+              <ul class="list-group">
+                {% for ticket in block.qs %}
+                  <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                      <strong>{{ ticket.title }}</strong>
+                      <div class="text-muted small">
+                        {{ ticket.created_at|date:"M j, Y H:i" }}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-primary"
+                      data-bs-toggle="modal"
+                      data-bs-target="#ticket-modal-{{ ticket.id }}"
+                    >View</button>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="text-center text-muted mb-0">
+                No {{ block.label|lower }} tickets.
+              </p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+
+  <!-- TICKET DETAIL MODALS (with chat) -->
+  {% for ticket in tickets %}
+    <div class="modal fade" id="ticket-modal-{{ ticket.id }}" tabindex="-1"
+         aria-labelledby="ticket-label-{{ ticket.id }}" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+          <div class="modal-header border-0">
+            <h5 class="modal-title" id="ticket-label-{{ ticket.id }}">
+              {{ ticket.title }}
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+
+          <div class="modal-body">
+            <!-- Ticket Details -->
+            <h6 class="fw-bold">{{ ticket.title }}</h6>
+            <p class="mb-3">{{ ticket.details }}</p>
+            <ul class="list-unstyled small mb-3">
+              <li>
+                <strong>Status:</strong>
+                {% if ticket.status == 'open' %}
+                  <span class="badge bg-success">Open</span>
+                {% elif ticket.status == 'inprogress' %}
+                  <span class="badge bg-warning text-dark">In Progress</span>
+                {% else %}
+                  <span class="badge bg-danger">Closed</span>
+                {% endif %}
+              </li>
+              <li><strong>Created At:</strong> {{ ticket.created_at|date:"M j, Y H:i" }}</li>
+              <li>
+                <strong>Closed At:</strong>
+                {% if ticket.closed_at %}
+                  {{ ticket.closed_at|date:"M j, Y H:i" }}
+                {% else %}
+                  &mdash;
+                {% endif %}
+              </li>
+            </ul>
+
+            <hr>
+
+            <!-- Conversation header + toggle button -->
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="mb-0">Conversation</h6>
+              <button type="button"
+        class="btn btn-sm btn-primary"
+        data-ticket-id="{{ ticket.id }}"
+        onclick="toggleCustomerForm(this)">
+  <i class="bi bi-chat-dots"></i> Reply
+</button>
+
+            </div>
+
+            <!-- Messages list -->
+            <div class="border rounded p-2 mb-3" style="max-height:250px; overflow-y:auto;">
+              {% for comment in ticket.comments.all %}
+                <div class="mb-2">
+                  <div class="d-flex justify-content-between">
+                    <strong>{{ comment.author.username }}</strong>
+                    <small class="text-muted">{{ comment.timestamp|date:"M j, Y H:i" }}</small>
+                  </div>
+                  <p class="mb-0">{{ comment.content }}</p>
+                </div>
+              {% empty %}
+                <p class="text-center text-muted mb-0">No messages yet.</p>
+              {% endfor %}
+            </div>
+
+            <!-- Hidden reply form -->
+            <div id="custForm-{{ ticket.id }}" style="display: none;">
+              <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="ticket_id" value="{{ ticket.id }}">
+                {{ comment_form.content }}
+                <button type="submit" class="btn btn-primary btn-sm mt-2">
+                  <i class="bi bi-send-fill"></i> Send
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+
+  <!-- FULL TICKET TABLE -->
+  <div class="card shadow-sm">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0" id="ticketsTable">
+        <thead class="table-light">
+          <tr>
+            <th>Title</th>
+            <th>Status</th>
+            <th>Created At</th>
+            <th>Closed At</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ticket in tickets %}
+            <tr data-status="{{ ticket.status }}">
+              <td>{{ ticket.title }}</td>
+              <td>
+                {% if ticket.status == 'open' %}
+                  <span class="badge bg-success">Open</span>
+                {% elif ticket.status == 'inprogress' %}
+                  <span class="badge bg-warning text-dark">In Progress</span>
+                {% else %}
+                  <span class="badge bg-danger">Closed</span>
+                {% endif %}
+              </td>
+              <td>{{ ticket.created_at|date:"M j, Y H:i" }}</td>
+              <td>
+                {% if ticket.closed_at %}
+                  {{ ticket.closed_at|date:"M j, Y H:i" }}
+                {% else %}
+                  &mdash;
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="4" class="text-center text-muted">No tickets yet.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- JS for status filter and reply toggles -->
+  <script>
+    document.getElementById('statusFilter').addEventListener('change', function() {
+      var filter = this.value;
+      var rows = document.querySelectorAll('#ticketsTable tbody tr');
+      rows.forEach(function(row) {
+        var status = row.getAttribute('data-status');
+        row.style.display = (filter === 'all' || status === filter) ? '' : 'none';
+      });
+    });
+
+    function toggleCustomerForm(btn) {
+      const id = btn.getAttribute('data-ticket-id');
+      const wrapper = document.getElementById(`custForm-${id}`);
+      wrapper.style.display = (wrapper.style.display === 'none') ? 'block' : 'none';
+      if (wrapper.style.display === 'block') {
+        wrapper.querySelector('textarea').focus();
+      }
+    }
+  </script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const tid = params.get('open_ticket');
+      if (tid) {
+        const modal = new bootstrap.Modal(
+          document.getElementById(`ticket-modal-${tid}`)
+        );
+        modal.show();
+      }
+    });
+  </script>
+{% endblock %}

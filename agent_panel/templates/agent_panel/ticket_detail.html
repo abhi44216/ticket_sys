@@ -1,0 +1,101 @@
+{% extends 'agent_panel/base.html' %}
+{% block title %}Ticket Detail{% endblock %}
+
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0">Ticket Detail</h2>
+    <a href="{% url 'agent_tickets' %}" class="btn btn-secondary">Back</a>
+  </div>
+
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <!-- Ticket Info -->
+      <dl class="row mb-3">
+        <dt class="col-sm-3">Title</dt>
+        <dd class="col-sm-9">{{ ticket.title }}</dd>
+
+        <dt class="col-sm-3">Details</dt>
+        <dd class="col-sm-9"><pre class="mb-0">{{ ticket.details }}</pre></dd>
+
+        <dt class="col-sm-3">Created By</dt>
+        <dd class="col-sm-9">{{ ticket.created_by.username }}</dd>
+
+        <dt class="col-sm-3">Created At</dt>
+        <dd class="col-sm-9">{{ ticket.created_at|date:"M j, Y H:i" }}</dd>
+
+        <dt class="col-sm-3">Status</dt>
+        <dd class="col-sm-9">
+          <span class="badge
+            {% if ticket.status == 'open' %}bg-success
+            {% elif ticket.status == 'inprogress' %}bg-warning text-dark
+            {% else %}bg-danger{% endif %}">
+            {{ ticket.get_status_display }}
+          </span>
+        </dd>
+      </dl>
+
+      <hr>
+
+      <!-- Inline Status Update Form -->
+      <form method="post" class="row gx-3 gy-2 align-items-center mb-4">
+        {% csrf_token %}
+        <label for="{{ form.status.id_for_label }}" class="col-form-label col-sm-3 fw-bold">
+          Change Status
+        </label>
+        <div class="col-sm-4">
+          {{ form.status }}
+        </div>
+        <div class="col-sm-3">
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-pencil-fill"></i> Update
+          </button>
+        </div>
+      </form>
+
+      <!-- Conversation header + toggle button -->
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="mb-0">Conversation</h5>
+        <button id="toggleCommentForm" class="btn btn-sm btn-primary">
+          <i class="bi bi-chat-dots"></i> Message
+        </button>
+        
+      </div>
+
+      <!-- Messages list -->
+      <div id="commentsContainer" class="border rounded p-3 mb-3" style="max-height:300px; overflow-y:auto;">
+        {% for comment in comments %}
+          <div class="mb-3">
+            <div class="d-flex justify-content-between">
+              <strong>{{ comment.author.username }}</strong>
+              <small class="text-muted">{{ comment.timestamp|date:"M j, Y H:i" }}</small>
+            </div>
+            <p class="mb-0">{{ comment.content }}</p>
+          </div>
+        {% empty %}
+          <p class="text-center text-muted">No messages yet.</p>
+        {% endfor %}
+      </div>
+
+      <!-- Hidden comment form -->
+      <div id="commentFormWrapper" style="display: none;">
+        <form method="post">
+          {% csrf_token %}
+          {{ comment_form.content }}
+          <button type="submit" class="btn btn-primary mt-2">
+            <i class="bi bi-send-fill"></i> Send
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('toggleCommentForm').addEventListener('click', function() {
+      var wrapper = document.getElementById('commentFormWrapper');
+      wrapper.style.display = (wrapper.style.display === 'none') ? 'block' : 'none';
+      if (wrapper.style.display === 'block') {
+        wrapper.querySelector('textarea').focus();
+      }
+    });
+  </script>
+{% endblock %}
